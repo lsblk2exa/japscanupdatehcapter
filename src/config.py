@@ -8,6 +8,9 @@ FICHIER_LISTE = os.path.join(BASE_DIR, "data", "mes_mangas.txt")
 FICHIER_SAUVEGARDE = os.path.join(BASE_DIR, "data", "suivi_chapitres.json")
 FLARESOLVERR_URL = os.environ.get("FLARESOLVERR_URL", "http://localhost:8191/v1")
 DISCORD_WEBHOOK_URL = os.environ.get("DISCORD_WEBHOOK_URL", "")
+# Salon Discord dédié aux sauvegardes (vide = désactivé)
+BACKUP_WEBHOOK_URL = os.environ.get("BACKUP_WEBHOOK_URL", "")
+BACKUP_HOUR = int(os.environ.get("BACKUP_HOUR", "4"))
 
 
 # --- COULEURS TERMINAL ---
