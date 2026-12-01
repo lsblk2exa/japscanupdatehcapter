@@ -7,7 +7,7 @@ from src.verifier_manga import verifier_manga, Http500Error, ParseError
 from src.config import FICHIER_LISTE
 from src.envoyer_discord import envoyer_discord, envoyer_alerte_discord
 from src.logger import log_error, log_info, nettoyer_logs
-from src.backup_discord import sauvegarde_necessaire, envoyer_sauvegarde
+from src import backup_discord
 
 
 def _traiter_manga(url, nom_manga, suivi, sauvegarde_necessaire, parse_errors):
@@ -96,8 +96,8 @@ def main():
     else:
         print("Rien de nouveau.")
 
-    if sauvegarde_necessaire():
-        if envoyer_sauvegarde(len(suivi)):
+    if backup_discord.sauvegarde_necessaire():
+        if backup_discord.envoyer_sauvegarde(len(suivi)):
             print("Sauvegarde envoyée sur Discord.")
 
 
