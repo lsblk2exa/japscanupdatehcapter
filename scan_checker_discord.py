@@ -12,26 +12,8 @@ from src import backup_discord
 
 def _traiter_manga(url, nom_manga, suivi, sauvegarde_necessaire, parse_errors):
     """Traite un manga (vérif + notif + suivi). Retourne (sauvegarde_necessaire, True si 500)."""
-    # Manga inconnu (nouveau dans la liste, ou suivi perdu) : on l'initialise
-    # silencieusement sur le dernier chapitre, sans notifier tout l'historique.
-    if url not in suivi:
-        try:
-            init = verifier_manga(url, "FORCE_INIT")
-        except Http500Error:
-            return sauvegarde_necessaire, True
-        except ParseError:
-            parse_errors.append((url, nom_manga))
-            return sauvegarde_necessaire, False
-        if init:
-            suivi[url] = init[0]["nom"]
-            print(f"--> {nom_manga} ajouté à la base de données.")
-            log_info(f"{nom_manga} ({url}) ajouté à la base de données")
-            return True, False
-        log_error(f"Echec de l'initialisation du suivi pour {nom_manga} ({url})")
-        return sauvegarde_necessaire, False
-
     try:
-        nouveautes = verifier_manga(url, suivi[url])
+        nouveautes = verifier_manga(url, suivi.get(url))
     except Http500Error:
         return sauvegarde_necessaire, True
     except ParseError:
