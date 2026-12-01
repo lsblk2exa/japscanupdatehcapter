@@ -1,0 +1,5 @@
+# /etc/cron.d/japscan — entretien du bot Japscan
+# Redémarre FlareSolverr chaque nuit : vide son /tmp en RAM (profils Chromium)
+30 3 * * * root docker restart flaresolverr-japscan >/dev/null 2>&1
+# Supprime les images Docker inutilisées (anciennes versions après rebuild)
+0 5 * * 0 root docker image prune -f >/dev/null 2>&1 && docker builder prune -f --filter until=168h >/dev/null 2>&1

@@ -6,7 +6,7 @@ from src.sauvegarde_suivi_discord import sauvegarder_suivi
 from src.verifier_manga import verifier_manga, Http500Error, ParseError
 from src.config import FICHIER_LISTE
 from src.envoyer_discord import envoyer_discord, envoyer_alerte_discord
-from src.logger import log_error, log_info
+from src.logger import log_error, log_info, nettoyer_logs
 from src.backup_discord import sauvegarde_necessaire, envoyer_sauvegarde
 
 
@@ -51,6 +51,7 @@ def _traiter_manga(url, nom_manga, suivi, sauvegarde_necessaire, parse_errors):
 
 def main():
     print(f"[{datetime.now().strftime('%d/%m %H:%M')}] Lancement du scan...")
+    nettoyer_logs()
 
     if not os.path.exists(FICHIER_LISTE):
         message = f"Fichier de liste introuvable : {FICHIER_LISTE}"
