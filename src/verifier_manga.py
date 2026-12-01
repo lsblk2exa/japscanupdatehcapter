@@ -77,10 +77,16 @@ def _extraire_chapitres(html, slug):
     soup = BeautifulSoup(html, "html.parser")
     url_pattern = re.compile(rf'/(?:manga|manhwa|manhua)/{re.escape(slug)}/\d+/?')
 
+    # On restreint à la liste principale des chapitres : sinon des widgets
+    # latéraux (a.sideChapter « En Cours, Chapitre N ») au texte plus court
+    # gagnent le tri et polluent le nom. Repli sur toute la page si le
+    # conteneur disparaît.
+    scope = soup.find(id="list_chapters") or soup
+
     per_url = {}
     ordre = []
 
-    for el in soup.find_all(True):
+    for el in scope.find_all(True):
         if _est_cache(el):
             continue
 

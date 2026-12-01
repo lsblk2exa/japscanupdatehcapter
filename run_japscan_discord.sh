@@ -2,32 +2,30 @@
 
 CONTAINER_NAME="flaresolverr-japscan"
 
-# --- FONCTION DE NETTOYAGE ---
-function cleanup {
-    echo "Arrêt du Docker..."
-    docker stop $CONTAINER_NAME > /dev/null 2>&1
-    docker rm $CONTAINER_NAME > /dev/null 2>&1
-    echo "Terminé."
-}
-trap cleanup EXIT
-
-
-# --- 1. LANCEMENT DOCKER ---
-echo "Lancement du Docker Flaresolverr..."
-
-# Si un conteneur avec ce nom existe déjà, on le démarre / réutilise
+# --- 1. S'ASSURER QUE FLARESOLVERR TOURNE (persistant, réutilisé entre les runs) ---
+echo "Vérification de FlareSolverr..."
 if docker ps -a --format '{{.Names}}' | grep -q "^${CONTAINER_NAME}\$"; then
-    # S'il n'est pas en cours d'exécution, on le démarre
+    # Existe déjà : on le démarre s'il est arrêté
     if ! docker ps --format '{{.Names}}' | grep -q "^${CONTAINER_NAME}\$"; then
         docker start "$CONTAINER_NAME"
     fi
 else
-    # Sinon on en crée un nouveau
-    docker run -d --name "$CONTAINER_NAME" -p 8191:8191 ghcr.io/flaresolverr/flaresolverr:latest
+    # N'existe pas : on le crée (persistant, shm 1g pour éviter les crashs Chromium/Xvfb)
+    docker run -d --name "$CONTAINER_NAME" --restart always -p 8191:8191 \
+        -e LOG_LEVEL=info --shm-size=1g \
+        ghcr.io/flaresolverr/flaresolverr:latest
 fi
 
-sleep 5
-
+# --- Attendre que l'API réponde (max ~30s) au lieu d'un sleep fixe ---
+echo "Attente de FlareSolverr..."
+for i in $(seq 1 15); do
+    if curl -s -m 5 -o /dev/null -X POST http://localhost:8191/v1 \
+        -H "Content-Type: application/json" -d '{"cmd":"sessions.list"}'; then
+        echo "FlareSolverr prêt."
+        break
+    fi
+    sleep 2
+done
 
 # --- 2. LANCEMENT DU SCRIPT PYTHON ---
 echo "Lancement du script Python..."

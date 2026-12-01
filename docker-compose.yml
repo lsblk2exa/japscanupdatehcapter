@@ -1,0 +1,40 @@
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+services:
+  flaresolverr:
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    container_name: flaresolverr-japscan
+    restart: unless-stopped
+    environment:
+      - LOG_LEVEL=info
+      - TZ=Europe/Paris
+    shm_size: 1g
+    # Les fichiers temporaires de Chromium vont en RAM : ils ne remplissent plus le disque
+    tmpfs:
+      - /tmp:size=512m
+    logging: *logging
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8191/health', timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+
+  bot:
+    build: .
+    container_name: japscan-bot
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      - FLARESOLVERR_URL=http://flaresolverr:8191/v1
+    volumes:
+      - ./src/data:/app/src/data
+      - ./src/logs:/app/src/logs
+    depends_on:
+      flaresolverr:
+        condition: service_healthy
+    logging: *logging

@@ -11,23 +11,8 @@ from src.logger import log_error, log_info
 
 def _traiter_manga(url, nom_manga, suivi, sauvegarde_necessaire, parse_errors):
     """Traite un manga (vérif + notif + suivi). Retourne (sauvegarde_necessaire, True si 500)."""
-    dernier_lu = suivi.get(url)
-    try:
-        nouveautes = verifier_manga(url, dernier_lu)
-    except Http500Error:
-        return sauvegarde_necessaire, True
-    except ParseError:
-        parse_errors.append((url, nom_manga))
-        return sauvegarde_necessaire, False
-
-    if nouveautes:
-        print(f"--> Nouveautés pour {nom_manga} ({len(nouveautes)})")
-        envoyer_discord(nom_manga, nouveautes)
-        suivi[url] = nouveautes[0]["nom"]
-        log_info(
-            f"{len(nouveautes)} nouveau(x) chapitre(s) trouvé(s) pour {nom_manga} ({url})"
-        )
-        return True, False
+    # Manga inconnu (nouveau dans la liste, ou suivi perdu) : on l'initialise
+    # silencieusement sur le dernier chapitre, sans notifier tout l'historique.
     if url not in suivi:
         try:
             init = verifier_manga(url, "FORCE_INIT")
@@ -42,6 +27,24 @@ def _traiter_manga(url, nom_manga, suivi, sauvegarde_necessaire, parse_errors):
             log_info(f"{nom_manga} ({url}) ajouté à la base de données")
             return True, False
         log_error(f"Echec de l'initialisation du suivi pour {nom_manga} ({url})")
+        return sauvegarde_necessaire, False
+
+    try:
+        nouveautes = verifier_manga(url, suivi[url])
+    except Http500Error:
+        return sauvegarde_necessaire, True
+    except ParseError:
+        parse_errors.append((url, nom_manga))
+        return sauvegarde_necessaire, False
+
+    if nouveautes:
+        print(f"--> Nouveautés pour {nom_manga} ({len(nouveautes)})")
+        envoyer_discord(nom_manga, nouveautes)
+        suivi[url] = nouveautes[0]["nom"]
+        log_info(
+            f"{len(nouveautes)} nouveau(x) chapitre(s) trouvé(s) pour {nom_manga} ({url})"
+        )
+        return True, False
     return sauvegarde_necessaire, False
 
 

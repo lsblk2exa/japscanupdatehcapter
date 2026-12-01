@@ -1,0 +1,7 @@
+.git
+.env
+venv
+src/data
+src/logs
+**/__pycache__
+*.bak*
