@@ -179,6 +179,13 @@ def verifier_manga(url, dernier_lu_connu):
         tous_chapitres = _extraire_chapitres(html, slug)
 
         if not tous_chapitres:
+            # Japscan renvoie parfois sa page 404 « Oops! » de façon passagère
+            # sur un manga qui existe : on la traite comme une erreur temporaire
+            # (relance) plutôt que comme un parsing cassé.
+            if "<h1>Oops!</h1>" in html or "Cette page n'existe pas" in html:
+                log_warning(f"Page 404 temporaire (Oops!) pour {real_url}, relance prévue")
+                print(f"{ROUGE}Page Oops! (404 temporaire) pour {real_url}{RESET}")
+                raise Http500Error(real_url)
             debug_path = _sauver_debug(html, url)
             log_error(
                 f"Aucun chapitre extrait pour {real_url} (slug={slug} ; HTML sauvegardé dans {debug_path})"
